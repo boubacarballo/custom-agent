@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 import json
 from openai import OpenAI
+import subprocess
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
 BASE_URL = os.getenv("OPENROUTER_BASE_URL", default="https://openrouter.ai/api/v1")
@@ -27,6 +28,10 @@ def main():
     def Write(file_path: str, content: str):
         with open(file_path, 'w') as file:
             file.write(content)
+            
+    def Bash(command: str):
+        result = subprocess.run(command, shell=True, capture_output=True, text=True)
+        return result
             
     def get_tool_call_arguments(payload_string: str):
         return json.loads(payload_string)
@@ -71,6 +76,23 @@ def main():
                 "required": ["file_path", "content"]
             }
         },
+        },
+        {
+            "type": "function",
+            "function": {
+                "name": "Bash",
+                "description": "Execute shell commands",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "command": {
+                            "type": "string",
+                            "description": "The command to execute"
+                        }
+                    },
+                    "required": ["command"]
+                }
+            }
         }
         ]
     
@@ -117,6 +139,17 @@ def main():
                         "content": "created file"
                     }
                     messages.append(tool_call_payload)
+                    
+                if tool_call.function.name == "Bash":
+                    command = arguments["command"]
+                    bash_result = Bash(command)
+                    tool_call_payload = {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": bash_result
+                    }
+                    messages.append(tool_call_payload)
+                    
                     
                     
         else: # if there are no tool calls then we just print the responses and exit the loop
