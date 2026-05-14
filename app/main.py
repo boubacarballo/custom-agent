@@ -1,7 +1,8 @@
 import argparse
 import os
 import sys
-
+from pathlib import Path
+import json
 from openai import OpenAI
 
 API_KEY = os.getenv("OPENROUTER_API_KEY")
@@ -17,6 +18,12 @@ def main():
         raise RuntimeError("OPENROUTER_API_KEY is not set")
 
     client = OpenAI(api_key=API_KEY, base_url=BASE_URL)
+    
+    def Read(file_path: str):
+        with open(file_path, 'r') as file:
+            content = file.read()
+            print(content)
+        
     
     tools = [{
         "type": "function",
@@ -46,12 +53,24 @@ def main():
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
+    
+    tool_calls = chat.choices[0].messages.tool_calls # this is an array of objects of tool calls
+    
+    for tool_call in tool_calls:
+        if tool_call.function.name == "Read":
+            arguments = json.loads(tool_call.function.arguments)
+            file_path_parameter = arguments["file_path"]
+            Read(file_path_parameter)
+    
+        
+        
 
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
     # TODO: Uncomment the following line to pass the first stage
-    print(chat.choices[0].message.content)
+    if len(tool_calls) == 0:
+        print(chat.choices[0].message.content)
 
 
 if __name__ == "__main__":
