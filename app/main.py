@@ -107,7 +107,7 @@ def main():
                         "content": content
                     }
                     messages.append(tool_call_payload)
-                if tool_call.function_name == "Write":
+                if tool_call.function.name == "Write":
                     file_path_parameter = arguments["file_path"]
                     content = arguments["content"]
                     Write(file_path_parameter, content)
