@@ -53,6 +53,7 @@ def main():
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
+    print(chat)
     
     tool_calls = chat.choices[0].message.tool_calls # this is an array of objects of tool calls
     
