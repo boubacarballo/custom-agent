@@ -53,18 +53,20 @@ def main():
 
     if not chat.choices or len(chat.choices) == 0:
         raise RuntimeError("no choices in response")
-    print(chat)
-    
+
     tool_calls = chat.choices[0].message.tool_calls # this is an array of objects of tool calls
     
-    if not tool_calls or len(tool_calls) == 0:
-        raise RuntimeError("You should have gotten a tool call")
     
-    for tool_call in tool_calls:
-        if tool_call.function.name == "Read":
-            arguments = json.loads(tool_call.function.arguments)
-            file_path_parameter = arguments["file_path"]
-            Read(file_path_parameter)
+    if tool_calls or len(tool_calls) > 0:
+        for tool_call in tool_calls:
+            if tool_call.function.name == "Read":
+                arguments = json.loads(tool_call.function.arguments)
+                file_path_parameter = arguments["file_path"]
+                Read(file_path_parameter)
+                
+    else:
+        print(chat.choices[0].message.content)
+        
     
         
         
@@ -72,9 +74,7 @@ def main():
     # You can use print statements as follows for debugging, they'll be visible when running tests.
     print("Logs from your program will appear here!", file=sys.stderr)
 
-    # TODO: Uncomment the following line to pass the first stage
-    if len(tool_calls) == 0:
-        print(chat.choices[0].message.content)
+        
 
 
 if __name__ == "__main__":
