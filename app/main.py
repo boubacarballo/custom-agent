@@ -22,7 +22,7 @@ def main():
     def Read(file_path: str):
         with open(file_path, 'r') as file:
             content = file.read()
-            print(content)
+            return content
         
     
     tools = [{
@@ -44,28 +44,44 @@ def main():
         }
         
     }]
-
-    chat = client.chat.completions.create(
-        model="anthropic/claude-haiku-4.5",
-        messages=[{"role": "user", "content": args.p}],
-        tools=tools
-    )
-
-    if not chat.choices or len(chat.choices) == 0:
-        raise RuntimeError("no choices in response")
-
-    tool_calls = chat.choices[0].message.tool_calls # this is an array of objects of tool calls
     
+    messages = [{"role": "user", "content": args.p}]
     
-    if tool_calls and len(tool_calls) > 0:
-        for tool_call in tool_calls:
-            if tool_call.function.name == "Read":
-                arguments = json.loads(tool_call.function.arguments)
-                file_path_parameter = arguments["file_path"]
-                Read(file_path_parameter)
-                
-    else:
-        print(chat.choices[0].message.content)
+    while True:
+    
+
+        chat = client.chat.completions.create( # get the response
+            model="anthropic/claude-haiku-4.5",
+            messages=messages,
+            tools=tools
+        )
+        
+
+        if not chat.choices or len(chat.choices) == 0:
+            raise RuntimeError("no choices in response")
+        
+        messages.append(chat.choices[0].message) # basically this always gives you the message you just generated
+        
+
+        tool_calls = chat.choices[0].message.tool_calls # this is an array of objects of tool calls
+        
+        
+        if tool_calls and len(tool_calls) > 0:
+            for tool_call in tool_calls:
+                if tool_call.function.name == "Read":
+                    arguments = json.loads(tool_call.function.arguments)
+                    file_path_parameter = arguments["file_path"]
+                    content = Read(file_path_parameter)
+                    tool_call_payload = {
+                        "role": "tool",
+                        "tool_call_id": tool_call.id,
+                        "content": content
+                    }
+                    messages.append(tool_call_payload)
+                    
+        else: # if there are no tool calls then we just print the responses and exit the loop
+            print(chat.choices[0].message.content)
+            break
         
     
         
