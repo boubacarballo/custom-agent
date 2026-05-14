@@ -56,6 +56,9 @@ def main():
     
     tool_calls = chat.choices[0].message.tool_calls # this is an array of objects of tool calls
     
+    if not tool_calls or len(tool_calls) == 0:
+        raise RuntimeError("You should have gotten a tool call")
+    
     for tool_call in tool_calls:
         if tool_call.function.name == "Read":
             arguments = json.loads(tool_call.function.arguments)
