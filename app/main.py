@@ -146,7 +146,7 @@ def main():
                     tool_call_payload = {
                         "role": "tool",
                         "tool_call_id": tool_call.id,
-                        "content": bash_result
+                        "content": bash_result.stdout
                     }
                     messages.append(tool_call_payload)
                     
